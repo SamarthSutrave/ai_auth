@@ -1,0 +1,17 @@
+{
+  "name": "ai-enhanced-auth-system",
+  "version": "1.0.0",
+  "description": "Full-stack authentication platform with AI security features",
+  "scripts": {
+    "start": "concurrently \"npm run server --prefix backend\" \"npm run dev --prefix frontend\"",
+    "install:all": "npm install && npm install --prefix backend && npm install --prefix frontend",
+    "server": "npm run server --prefix backend",
+    "client": "npm run dev --prefix frontend"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "concurrently": "^8.2.0"
+  }
+}

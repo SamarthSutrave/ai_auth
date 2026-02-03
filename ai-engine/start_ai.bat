@@ -1,0 +1,9 @@
+@echo off
+echo Installing Python dependencies...
+pip install -r requirements.txt
+echo.
+echo Training Model...
+python train_model.py
+echo.
+echo Starting FastAPI Server...
+uvicorn main:app --reload --port 8000
