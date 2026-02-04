@@ -22,7 +22,9 @@ exports.protect = async (req, res, next) => {
             return res.status(401).json({ message: 'User not found' });
         }
 
-        if (req.user.isBlocked) {
+        // ADMIN BYPASS: Admins can never be blocked from accessing routes
+        const isAdmin = req.user.role === 'admin' || req.user.role === 'superadmin';
+        if (req.user.isBlocked && !isAdmin) {
             return res.status(403).json({ message: 'Account is blocked. Contact support.' });
         }
 

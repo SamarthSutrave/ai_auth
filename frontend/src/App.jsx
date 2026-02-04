@@ -4,6 +4,7 @@ import Register from './pages/Register';
 import VerifyOTP from './pages/VerifyOTP';
 import Dashboard from './pages/Dashboard';
 import AdminDashboard from './pages/AdminDashboard';
+import AdminDashboardAdvanced from './pages/AdminDashboardAdvanced';
 
 function App() {
   return (
@@ -14,6 +15,7 @@ function App() {
         <Route path="/verify-otp" element={<VerifyOTP />} />
         <Route path="/dashboard" element={<Dashboard />} />
         <Route path="/admin" element={<AdminDashboard />} />
+        <Route path="/admin/advanced" element={<AdminDashboardAdvanced />} />
         <Route path="/" element={<Navigate to="/login" />} />
       </Routes>
     </Router>

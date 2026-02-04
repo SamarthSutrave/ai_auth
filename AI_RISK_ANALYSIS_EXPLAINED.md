@@ -17,20 +17,27 @@ The AI system doesn't "verify" users in the traditional sense. Instead, it **ana
    - Login failure count
    ↓
 3. Backend calls AI Engine API
-   POST http://localhost:8000/predict-risk
+   POST http://localhost:8001/score
    {
+     "event_type": "login",
      "hour": 14,
+     "day_of_week": 2,
+     "ip_octet": 192,
      "failures": 0,
-     "ip_octet": 192
+     "password_strength": 50,
+     "ua_length": 120,
+     "is_mobile": 0,
+     "account_age_days": 42,
+     "mfa_enabled": 0
    }
    ↓
 4. AI Engine analyzes features using ML model
    ↓
 5. AI returns risk assessment:
    {
-     "is_anomaly": false,
      "risk_score": 10,
-     "raw_score": 0.5
+     "decision": "allow",
+     "reasons": []
    }
    ↓
 6. Backend makes security decision:
@@ -170,29 +177,37 @@ The system uses **risk-based adaptive authentication**:
 ### 2. AI Engine API (`main.py`)
 
 ```python
-# FastAPI server on port 8000
+# FastAPI server on port 8001
 # Loads trained model
 # Receives login features
 # Returns risk assessment
 ```
 
-**Endpoint:** `POST /predict-risk`
+**Endpoint:** `POST /score`
 
 **Request:**
 ```json
 {
+  "event_type": "login",
   "hour": 14,
+  "day_of_week": 2,
+  "ip_octet": 192,
   "failures": 0,
-  "ip_octet": 192
+  "password_strength": 50,
+  "ua_length": 120,
+  "is_mobile": 0,
+  "account_age_days": 42,
+  "mfa_enabled": 0
 }
 ```
 
 **Response:**
 ```json
 {
-  "is_anomaly": false,
   "risk_score": 10,
-  "raw_score": 0.5
+  "decision": "allow",
+  "reasons": [],
+  "model_version": "lr-xxxxxx"
 }
 ```
 
@@ -391,15 +406,30 @@ Expected: Risk Score >70, MFA Required
 ### Check AI Engine
 ```bash
 # Visit AI Engine health check
-http://localhost:8000/
+http://localhost:8001/
 
-# Test prediction endpoint
-POST http://localhost:8000/predict-risk
+# Test scoring endpoint
+POST http://localhost:8001/score
 {
+  "event_type": "login",
   "hour": 14,
+  "day_of_week": 2,
+  "ip_octet": 192,
   "failures": 0,
-  "ip_octet": 192
+  "password_strength": 50,
+  "ua_length": 120,
+  "is_mobile": 0,
+  "account_age_days": 42,
+  "mfa_enabled": 0
 }
+```
+
+### Retraining the model (optional)
+
+The AI engine logs events to `ai-engine/data/events.csv` and can retrain using:
+
+```bash
+POST http://localhost:8001/train
 ```
 
 ---

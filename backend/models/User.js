@@ -46,6 +46,44 @@ const userSchema = new mongoose.Schema({
     lastLogin: {
         type: Date
     },
+    lastRiskScore: {
+        type: Number
+    },
+    lastRiskDecision: {
+        type: String,
+        enum: ['allow', 'mfa', 'review', 'deny']
+    },
+    riskExplanation: {
+        type: mongoose.Schema.Types.Mixed,
+        required: false
+    },
+    loginHistory: [{
+        ipAddress: String,
+        userAgent: String,
+        riskScore: Number,
+        riskDecision: String,
+        timestamp: Date,
+        success: Boolean
+    }],
+    deviceFingerprints: [{
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'DeviceFingerprint'
+    }],
+    suspiciousActivityCount: {
+        type: Number,
+        default: 0
+    },
+    lastSuspiciousActivity: {
+        type: Date,
+        required: false
+    },
+    lastRiskReasons: {
+        type: [String],
+        default: []
+    },
+    lastRiskAt: {
+        type: Date
+    },
     createdAt: {
         type: Date,
         default: Date.now

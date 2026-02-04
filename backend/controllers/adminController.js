@@ -1,4 +1,5 @@
 const User = require('../models/User');
+const { logAuditEvent } = require('../utils/auditLogger');
 
 // @desc    Get all users
 // @route   GET /api/admin/users
@@ -52,8 +53,25 @@ exports.updateUserRole = async (req, res) => {
             return res.status(404).json({ message: 'User not found' });
         }
 
+        const oldRole = user.role;
         user.role = role;
         await user.save();
+        
+        // Log admin action
+        await logAuditEvent({
+            eventType: 'role_changed',
+            userId: user._id,
+            email: user.email,
+            ipAddress: req.ip || req.connection?.remoteAddress,
+            userAgent: req.headers['user-agent'],
+            adminId: req.user._id,
+            metadata: {
+                oldRole,
+                newRole: role,
+                performedBy: req.user.email
+            }
+        });
+        
         res.json({ message: 'User role updated', role: user.role });
     } catch (error) {
         res.status(500).json({ message: 'Server Error' });

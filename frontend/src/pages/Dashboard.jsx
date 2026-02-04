@@ -68,12 +68,20 @@ const Dashboard = () => {
                     </div>
                     <div className="flex gap-2">
                         {isAdmin && (
-                            <button 
-                                onClick={() => navigate('/admin')} 
-                                className="px-4 py-2 bg-purple-600 text-white rounded hover:bg-purple-700"
-                            >
-                                Admin Panel
-                            </button>
+                            <>
+                                <button 
+                                    onClick={() => navigate('/admin')} 
+                                    className="px-4 py-2 bg-purple-600 text-white rounded hover:bg-purple-700"
+                                >
+                                    Admin Panel
+                                </button>
+                                <button 
+                                    onClick={() => navigate('/admin/advanced')} 
+                                    className="px-4 py-2 bg-indigo-600 text-white rounded hover:bg-indigo-700"
+                                >
+                                    Advanced Analytics
+                                </button>
+                            </>
                         )}
                         <button onClick={logout} className="px-4 py-2 bg-red-500 text-white rounded hover:bg-red-600">
                             Logout

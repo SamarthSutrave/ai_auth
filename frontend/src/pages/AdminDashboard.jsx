@@ -77,6 +77,9 @@ const AdminDashboard = () => {
                         <button onClick={() => navigate('/dashboard')} className="px-4 py-2 text-indigo-600 border border-indigo-600 rounded hover:bg-indigo-50">
                             User Dashboard
                         </button>
+                        <button onClick={() => navigate('/admin/advanced')} className="px-4 py-2 bg-purple-600 text-white rounded hover:bg-purple-700">
+                            Advanced Analytics
+                        </button>
                         <button onClick={logout} className="px-4 py-2 bg-red-500 text-white rounded hover:bg-red-600">
                             Logout
                         </button>
@@ -111,6 +114,7 @@ const AdminDashboard = () => {
                                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Role</th>
                                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Verified</th>
                                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+                                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Last Risk</th>
                                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
                             </tr>
                         </thead>
@@ -138,6 +142,28 @@ const AdminDashboard = () => {
                                         <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${user.isBlocked ? 'bg-red-100 text-red-800' : 'bg-green-100 text-green-800'}`}>
                                             {user.isBlocked ? 'Blocked' : 'Active'}
                                         </span>
+                                    </td>
+                                    <td className="px-6 py-4 whitespace-nowrap">
+                                        {typeof user.lastRiskScore === 'number' ? (
+                                            <div
+                                                className="flex flex-col"
+                                                title={Array.isArray(user.lastRiskReasons) && user.lastRiskReasons.length ? user.lastRiskReasons.join(', ') : 'No reasons'}
+                                            >
+                                                <span className={`inline-flex w-fit px-2 py-0.5 text-xs font-semibold rounded-full ${
+                                                    user.lastRiskScore >= 75 ? 'bg-red-100 text-red-800'
+                                                    : user.lastRiskScore >= 55 ? 'bg-yellow-100 text-yellow-800'
+                                                    : 'bg-green-100 text-green-800'
+                                                }`}>
+                                                    {Math.round(user.lastRiskScore)} / 100
+                                                </span>
+                                                <span className="text-xs text-gray-500 mt-1">
+                                                    {user.lastRiskDecision || '—'}
+                                                    {user.lastRiskAt ? ` • ${new Date(user.lastRiskAt).toLocaleString()}` : ''}
+                                                </span>
+                                            </div>
+                                        ) : (
+                                            <span className="text-sm text-gray-400">—</span>
+                                        )}
                                     </td>
                                     <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
                                         <button
