@@ -157,7 +157,12 @@ exports.verifyEmail = async (req, res) => {
         await user.save();
 
         const token = generateToken(user._id);
-        res.cookie('token', token, { httpOnly: true, secure: process.env.NODE_ENV === 'production' });
+        res.cookie('token', token, { 
+            httpOnly: true, 
+            secure: process.env.NODE_ENV === 'production',
+            sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax',
+            maxAge: 30 * 24 * 60 * 60 * 1000 // 30 days
+        });
         res.json({ message: 'Verified', token, user: { id: user._id, email: user.email, isVerified: true } });
     } catch (error) {
         res.status(500).json({ message: 'Server Error', error: error.message });
@@ -225,8 +230,13 @@ exports.login = async (req, res) => {
         await user.save();
 
         const token = generateToken(user._id);
-        res.cookie('token', token, { httpOnly: true, secure: process.env.NODE_ENV === 'production' });
-        res.json({ message: 'Logged in', token, user: { id: user._id, email: user.email, isMfaEnabled: user.isMfaEnabled } });
+        res.cookie('token', token, { 
+            httpOnly: true, 
+            secure: process.env.NODE_ENV === 'production',
+            sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax',
+            maxAge: 30 * 24 * 60 * 60 * 1000 // 30 days
+        });
+        res.json({ message: 'Logged in', token, user: { id: user._id, email: user.email, isMfaEnabled: user.isMfaEnabled, role: user.role } });
 
     } catch (error) {
         res.status(500).json({ message: 'Server Error', error: error.message });
@@ -234,13 +244,23 @@ exports.login = async (req, res) => {
 };
 
 exports.logout = (req, res) => {
-    res.cookie('token', '', { expires: new Date(0) });
+    res.cookie('token', '', { 
+        expires: new Date(0),
+        httpOnly: true,
+        secure: process.env.NODE_ENV === 'production',
+        sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax'
+    });
     res.json({ message: 'Logged out' });
 };
 
 exports.googleCallback = (req, res) => {
     const token = generateToken(req.user._id);
-    res.cookie('token', token, { httpOnly: true, secure: process.env.NODE_ENV === 'production' });
+    res.cookie('token', token, { 
+        httpOnly: true, 
+        secure: process.env.NODE_ENV === 'production',
+        sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax',
+        maxAge: 30 * 24 * 60 * 60 * 1000 // 30 days
+    });
     res.redirect('http://localhost:5173/dashboard');
 };
 
