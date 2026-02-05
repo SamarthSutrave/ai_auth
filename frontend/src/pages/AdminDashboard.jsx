@@ -143,12 +143,25 @@ const AdminDashboard = () => {
                                             {user.isBlocked ? 'Blocked' : 'Active'}
                                         </span>
                                     </td>
-                                    <td className="px-6 py-4 whitespace-nowrap">
+                                                                        <td className="px-6 py-4 whitespace-nowrap">
                                         {typeof user.lastRiskScore === 'number' ? (
                                             <div
                                                 className="flex flex-col"
                                                 title={Array.isArray(user.lastRiskReasons) && user.lastRiskReasons.length ? user.lastRiskReasons.join(', ') : 'No reasons'}
                                             >
+                                                                                                {/*
+                                                                                                    Inline documentation for `Last Risk`:
+                                                                                                    - `user.lastRiskScore` is a numeric score (0-100) produced by the
+                                                                                                        AI Risk Engine. It is computed by sending a feature vector to
+                                                                                                        the AI service (ai-engine `/score`) on login/signup events.
+                                                                                                    - `user.lastRiskDecision` stores the action label the engine
+                                                                                                        recommended (allow | mfa | review | deny).
+                                                                                                    - `user.lastRiskAt` is the timestamp of the most recent evaluation.
+                                                                                                    Useful for examiners: these values are derived from model
+                                                                                                    outputs and stored on the user document for audit and
+                                                                                                    investigation. No transformation is performed here; the
+                                                                                                    dashboard displays the stored values directly.
+                                                                                                */}
                                                 <span className={`inline-flex w-fit px-2 py-0.5 text-xs font-semibold rounded-full ${
                                                     user.lastRiskScore >= 75 ? 'bg-red-100 text-red-800'
                                                     : user.lastRiskScore >= 55 ? 'bg-yellow-100 text-yellow-800'

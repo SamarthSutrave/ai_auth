@@ -1,6 +1,60 @@
 const User = require('../models/User');
 const { logAuditEvent } = require('../utils/auditLogger');
 
+/**
+ * Admin Dashboard Fields - Inline Documentation
+ *
+ * The Admin Dashboard displays user records returned by `GET /api/admin/users`.
+ * Each row uses fields from the `User` model. Below are descriptions for
+ * the key metrics shown in the dashboard and how they are derived:
+ *
+ * - `email` (User.email): Primary identifier for the account. Comes directly
+ *   from the user document.
+ *
+ * - `role` (User.role): Role assigned to the user (enum: 'user', 'admin',
+ *   'superadmin'). Set by admins and used for access control decisions.
+ *
+ * - `isVerified` (User.isVerified): Boolean flag indicating whether the
+ *   user's email has been verified (OTP/email flow). Useful to require
+ *   verification before allowing sensitive actions.
+ *
+ * - `isBlocked` (User.isBlocked): Boolean flag that blocks login/activity.
+ *   Toggled manually by admins. Blocking is enforced by checking this flag
+ *   in authentication flows.
+ *
+ * - `lastRiskScore` (User.lastRiskScore): Numeric score (0-100) produced by
+ *   the AI Risk Engine. This value is computed on login/signup events by
+ *   sending a feature vector to the AI engine (`/score`). It represents a
+ *   calibrated probability-like risk estimate (higher means more risky).
+ *
+ *   Data used: features such as hour, day_of_week, ip_octet, failures,
+ *   password_strength, ua_length, is_mobile, account_age_days, mfa_enabled,
+ *   and event_type. The AI engine returns `risk_score` which is stored on
+ *   the user document for admin visibility.
+ *
+ * - `lastRiskDecision` (User.lastRiskDecision): The label derived from the
+ *   hybrid decision logic inside the AI engine; values: 'allow', 'mfa',
+ *   'review', 'deny'. This explains the action recommended by the AI for
+ *   the most recent evaluated event.
+ *
+ * - `lastRiskAt` (User.lastRiskAt): Timestamp when the last risk evaluation
+ *   occurred. Useful for correlating events and tracking recency.
+ *
+ * - `loginHistory` (User.loginHistory): Array of recent login events with
+ *   associated `riskScore`, `riskDecision`, `timestamp`, and `success`.
+ *   This is the canonical event log used to compute trends and to feed
+ *   the offline training dataset (`ai-engine/data/events.csv`) when
+ *   persisted via the `/log-event` endpoint.
+ *
+ * Why these metrics matter (brief):
+ * - `lastRiskScore` gives a quick quantitative view of how risky the last
+ *   event was, enabling admins to prioritize investigation.
+ * - `lastRiskDecision` provides a suggested action (e.g., require MFA or
+ *   manual review) so admins can see what the system would enforce.
+ * - `isBlocked`/`isVerified`/`role` are operational controls used to
+ *   prevent access, require verification, and restrict privileges.
+ */
+
 // @desc    Get all users
 // @route   GET /api/admin/users
 // @access  Private/Admin

@@ -6,7 +6,8 @@ import numpy as np
 import os
 import csv
 from datetime import datetime
-from typing import List, Optional, Dict
+from typing import List, Optional, Dict, Any
+import optional_models as optmod
 from risk_explainer import RiskExplainer
 
 MODEL_PATH = "model.joblib"
@@ -38,6 +39,7 @@ def load_ensemble():
 
 model = load_model()
 ensemble = load_ensemble()
+optional = optmod.load_optional_models('.')
 
 class RiskRequest(BaseModel):
     event_type: str
@@ -58,6 +60,7 @@ class RiskResponse(BaseModel):
     explanation: Optional[Dict] = None
     model_version: Optional[str] = None
     confidence: Optional[float] = None
+    advisory: Optional[Dict[str, Any]] = None
 
 class LogEventRequest(BaseModel):
     features: RiskRequest
@@ -70,8 +73,11 @@ def home():
         "models_loaded": {
             "single": model is not None,
             "ensemble": ensemble is not None
+        ,
+            "optional_advisory": optional is not None
         },
-        "version": ensemble.get("version", "single") if ensemble else "fallback"
+        "version": ensemble.get("version", "single") if ensemble else "fallback",
+        "optional_version": optional.get('version') if optional else None
     }
 
 def _rule_reasons(d: RiskRequest) -> List[str]:
@@ -232,14 +238,22 @@ def score_risk(data: RiskRequest):
     }
     
     explanation = RiskExplainer.explain_risk_score(features_dict, risk_score)
-    
+    # Compute advisory outputs if optional models are available.
+    advisory = None
+    try:
+        if optional:
+            advisory = optmod.compute_advisory(optional, features, risk_score)
+    except Exception as e:
+        print(f"Advisory computation error: {e}")
+
     return RiskResponse(
         risk_score=round(risk_score, 2),
         decision=decision,
         reasons=reasons,
         explanation=explanation,
         model_version=model_version,
-        confidence=round(confidence, 3) if confidence else None
+        confidence=round(confidence, 3) if confidence else None,
+        advisory=advisory
     )
 
 # Backwards compatible endpoint
@@ -306,6 +320,9 @@ def reload_model():
     global model, ensemble
     model = load_model()
     ensemble = load_ensemble()
+    # reload optional advisory models as well
+    global optional
+    optional = optmod.load_optional_models('.')
     return {
         "ok": True,
         "single_loaded": model is not None,

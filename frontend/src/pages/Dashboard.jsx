@@ -68,6 +68,9 @@ const Dashboard = () => {
             await axios.post('http://localhost:5000/api/auth/mfa/enable', { token: otp }, { withCredentials: true });
             setMessage('MFA Enabled Successfully!');
             setMfaData(null);
+            setOtp('');
+            // Update user state to reflect MFA enabled
+            setUser(prev => ({ ...prev, isMfaEnabled: true }));
         } catch (error) {
             setMessage('Invalid MFA Code');
         }
@@ -128,33 +131,19 @@ const Dashboard = () => {
 
                 <div className="border-t pt-4">
                     <h2 className="text-xl font-semibold mb-2">Security Settings</h2>
-                    <button
-                        onClick={setupMFA}
-                        className="px-4 py-2 bg-indigo-600 text-white rounded hover:bg-indigo-700"
-                    >
-                        Enable Two-Factor Authentication (MFA)
-                    </button>
+                    {!user?.isMfaEnabled && (
+                        <button
+                            onClick={setupMFA}
+                            className="px-4 py-2 bg-indigo-600 text-white rounded hover:bg-indigo-700"
+                        >
+                            Enable Two-Factor Authentication (MFA)
+                        </button>
+                    )}
+                    {user?.isMfaEnabled && (
+                        <p className="text-green-600 font-semibold">✓ Two-Factor Authentication (MFA) is enabled</p>
+                    )}
 
-                        { !isAdmin && (
-                            <>
-                                <div className="mt-6">
-                                    <h3 className="text-lg font-semibold mb-2">Edit Profile</h3>
-                                    <form onSubmit={handleProfileUpdate} className="flex gap-2 items-center">
-                                        <input name="name" defaultValue={user?.name || ''} placeholder="Full name" className="border p-2 rounded" />
-                                        <button className="px-3 py-2 bg-green-600 text-white rounded">Save</button>
-                                    </form>
-                                </div>
-
-                                <div className="mt-6">
-                                    <h3 className="text-lg font-semibold mb-2">Change Password</h3>
-                                    <form onSubmit={handleChangePassword} className="space-y-2 max-w-sm">
-                                        <input name="currentPassword" type="password" placeholder="Current password" className="w-full border p-2 rounded" />
-                                        <input name="newPassword" type="password" placeholder="New password" className="w-full border p-2 rounded" />
-                                        <button className="px-3 py-2 bg-blue-600 text-white rounded">Change Password</button>
-                                    </form>
-                                </div>
-                            </>
-                        )}
+                       
                 </div>
 
                 {mfaData && (
