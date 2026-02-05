@@ -6,7 +6,7 @@ const DeviceFingerprint = require('../models/DeviceFingerprint');
 /**
  * Get comprehensive security analytics
  */
-exports.getSecurityAnalytics = async (req, res) => {
+exports.getSecurityAnalytics = async (req, res, next) => {
     try {
         const now = new Date();
         const last24h = new Date(now - 24 * 60 * 60 * 1000);
@@ -213,14 +213,14 @@ exports.getSecurityAnalytics = async (req, res) => {
             }
         });
     } catch (error) {
-        res.status(500).json({ message: 'Server Error', error: error.message });
+        next(error);
     }
 };
 
 /**
  * Get pending review requests
  */
-exports.getPendingReviews = async (req, res) => {
+exports.getPendingReviews = async (req, res, next) => {
     try {
         const pendingReviews = await AuditLog.find({
             riskDecision: 'review',
@@ -232,16 +232,18 @@ exports.getPendingReviews = async (req, res) => {
 
         res.json(pendingReviews);
     } catch (error) {
-        res.status(500).json({ message: 'Server Error', error: error.message });
+        next(error);
     }
 };
 
 /**
  * Approve or reject review request
  */
-exports.handleReview = async (req, res) => {
+exports.handleReview = async (req, res, next) => {
     try {
-        const { reviewId, action } = req.body; // action: 'approve' or 'reject'
+        // reviewId may come from the URL param or the body depending on the client
+        const reviewId = req.params.reviewId || req.body.reviewId;
+        const { action } = req.body; // action: 'approve' or 'reject'
         
         if (!['approve', 'reject'].includes(action)) {
             return res.status(400).json({ message: 'Invalid action. Use "approve" or "reject"' });
@@ -291,14 +293,14 @@ exports.handleReview = async (req, res) => {
             res.json({ message: 'Review rejected', review });
         }
     } catch (error) {
-        res.status(500).json({ message: 'Server Error', error: error.message });
+        next(error);
     }
 };
 
 /**
  * Get security events
  */
-exports.getSecurityEvents = async (req, res) => {
+exports.getSecurityEvents = async (req, res, next) => {
     try {
         const { severity, resolved, limit = 100 } = req.query;
         
@@ -314,14 +316,14 @@ exports.getSecurityEvents = async (req, res) => {
 
         res.json(events);
     } catch (error) {
-        res.status(500).json({ message: 'Server Error', error: error.message });
+        next(error);
     }
 };
 
 /**
  * Resolve security event
  */
-exports.resolveSecurityEvent = async (req, res) => {
+exports.resolveSecurityEvent = async (req, res, next) => {
     try {
         const { eventId } = req.params;
         
@@ -337,14 +339,14 @@ exports.resolveSecurityEvent = async (req, res) => {
 
         res.json({ message: 'Security event resolved', event });
     } catch (error) {
-        res.status(500).json({ message: 'Server Error', error: error.message });
+        next(error);
     }
 };
 
 /**
  * Get user risk profile
  */
-exports.getUserRiskProfile = async (req, res) => {
+exports.getUserRiskProfile = async (req, res, next) => {
     try {
         const { userId } = req.params;
         
@@ -392,6 +394,6 @@ exports.getUserRiskProfile = async (req, res) => {
             }))
         });
     } catch (error) {
-        res.status(500).json({ message: 'Server Error', error: error.message });
+        next(error);
     }
 };

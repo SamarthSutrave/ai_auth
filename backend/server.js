@@ -1,8 +1,28 @@
+const path = require('path');
 require('dotenv').config();
+// Also attempt to load root-level .env (when running from repo root)
+try {
+    const rootEnv = path.resolve(__dirname, '..', '.env');
+    require('dotenv').config({ path: rootEnv });
+} catch (e) {
+    // ignore if not present
+}
+
+// Normalize alternative env var names for Google OAuth so either
+// `GOOGLE_CLIENT_ID/GOOGLE_CLIENT_SECRET` or `GOOGLE_AUTH_ID/GOOGLE_AUTH_SECRET`
+// in a root .env will enable the feature without changing other code.
+if (!process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_AUTH_ID) {
+    process.env.GOOGLE_CLIENT_ID = process.env.GOOGLE_AUTH_ID;
+}
+if (!process.env.GOOGLE_CLIENT_SECRET && process.env.GOOGLE_AUTH_SECRET) {
+    process.env.GOOGLE_CLIENT_SECRET = process.env.GOOGLE_AUTH_SECRET;
+}
 const express = require('express');
 const mongoose = require('mongoose');
 const cors = require('cors');
 const cookieParser = require('cookie-parser');
+const helmet = require('helmet');
+const mongoSanitize = require('express-mongo-sanitize');
 const passport = require('passport');
 const { MongoMemoryServer } = require('mongodb-memory-server');
 const User = require('./models/User');
@@ -12,15 +32,28 @@ require('./config/passport')(passport);
 
 const app = express();
 const PORT = process.env.PORT || 5000;
+const logger = require('./utils/logger');
+const requestId = require('./middleware/requestId');
+const errorHandler = require('./middleware/errorHandler');
 
 // Middleware
 app.use(express.json());
 app.use(cookieParser());
+// Security middlewares
+app.use(helmet());
+app.use(mongoSanitize());
 app.use(cors({
     origin: 'http://localhost:5173',
     credentials: true
 }));
 app.use(passport.initialize());
+
+// Attach request id for correlation & structured logging
+app.use(requestId);
+
+// Basic health endpoints
+app.get('/health', (req, res) => res.status(200).json({ status: 'ok', requestId: req.requestId }));
+app.get('/ready', (req, res) => res.status(200).json({ ready: true, requestId: req.requestId }));
 
 // Trust proxy to get real IP address
 app.set('trust proxy', 1);
@@ -61,11 +94,8 @@ async function ensureDefaultAdmin() {
 
     let user = await User.findOne({ email });
     if (user) {
-        user.role = 'admin';
-        user.isVerified = true;
-        user.password = password; // Will be hashed by pre-save hook
-        await user.save();
-        console.log(`Default admin ensured (updated): ${email}`);
+        // If a user already exists with the admin email, do not silently overwrite their role/password.
+        console.log(`Default admin already exists as a regular user: ${email}. To promote, update the account manually.`);
         return;
     }
 
@@ -92,13 +122,15 @@ async function start() {
     await connectMongo();
     await ensureDefaultAdmin();
 
+    app.use(errorHandler);
+
     app.listen(PORT, () => {
-        console.log(`Server running on port ${PORT}`);
+        logger.info(`Server running on port ${PORT}`);
     });
 }
 
 start().catch((err) => {
-    console.error('Fatal startup error:', err);
+    logger.error('Fatal startup error', null, { originalError: err.message, stack: err.stack });
     process.exit(1);
 });
 

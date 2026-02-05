@@ -8,6 +8,10 @@ const userSchema = new mongoose.Schema({
         unique: true,
         match: [/.+\@.+\..+/, 'Please fill a valid email address']
     },
+    name: {
+        type: String,
+        required: false
+    },
     password: {
         type: String,
         required: function () { return !this.googleId; }

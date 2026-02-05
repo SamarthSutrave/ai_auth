@@ -12,13 +12,16 @@ const VerifyOTP = () => {
 
     // Get email and OTP from location state if coming from register page
     useEffect(() => {
-        if (location.state?.email) {
-            setEmail(location.state.email);
+        if (location.state?.email) setEmail(location.state.email);
+        if (location.state?.otp) setOtp(location.state.otp);
+        // If SKIP_VERIFY is used and frontend receives no OTP and user appears logged in,
+        // we can auto-redirect to dashboard to avoid showing verification UI.
+        // However, we'll only redirect if token/cookie is present (best-effort check).
+        // Minimal client-side check: if location.state?.skipRedirect === true then redirect.
+        if (location.state?.skipRedirect === true) {
+            navigate('/dashboard');
         }
-        if (location.state?.otp) {
-            setOtp(location.state.otp);
-        }
-    }, [location]);
+    }, [location, navigate]);
 
     const handleVerify = async (e) => {
         e.preventDefault();

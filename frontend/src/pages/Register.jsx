@@ -7,8 +7,7 @@ const Register = () => {
     const [password, setPassword] = useState('');
     const [confirmPassword, setConfirmPassword] = useState('');
     const [message, setMessage] = useState('');
-    const [otp, setOtp] = useState('');
-    const [showOtp, setShowOtp] = useState(false);
+    // OTP handling moved to verification page; signup no longer displays OTP
     const [loading, setLoading] = useState(false);
     const navigate = useNavigate();
     const location = useLocation();
@@ -42,20 +41,13 @@ const Register = () => {
             const response = await axios.post('http://localhost:5000/api/auth/register', { 
                 email, 
                 password 
-            });
+            }, { withCredentials: true });
             
-            // If OTP is returned (email not configured), show it
-            if (response.data.otp) {
-                setOtp(response.data.otp);
-                setShowOtp(true);
-                setMessage(response.data.note || 'Registration successful! Use the OTP below to verify your account.');
-            } else {
-                setMessage('Registration successful! Check your email for OTP.');
-                // Navigate to verify page with email after a delay
+                // After successful registration, go to the login page
+                setMessage('Registration successful! Redirecting to login...');
                 setTimeout(() => {
-                    navigate('/verify-otp', { state: { email } });
-                }, 2000);
-            }
+                    navigate('/login');
+                }, 800);
         } catch (error) {
             setMessage(error.response?.data?.message || 'Registration failed. Please try again.');
         } finally {
@@ -77,29 +69,7 @@ const Register = () => {
                     </div>
                 )}
                 
-                {showOtp && otp && (
-                    <div className="bg-yellow-50 border-2 border-yellow-400 rounded-lg p-4 mb-4">
-                        <p className="text-sm font-semibold text-yellow-800 mb-2">📧 Email not configured - Your OTP Code:</p>
-                        <div className="bg-white border-2 border-yellow-300 rounded p-3 text-center">
-                            <p className="text-3xl font-bold text-indigo-600 tracking-widest">{otp}</p>
-                            <p className="text-xs text-gray-600 mt-2">Valid for 10 minutes</p>
-                        </div>
-                        <p className="text-xs text-yellow-700 mt-2">Copy this code and use it on the verification page.</p>
-                        <button
-                            type="button"
-                            onClick={() => {
-                                navigator.clipboard.writeText(otp);
-                                setMessage('OTP copied to clipboard!');
-                            }}
-                            className="mt-2 text-xs text-indigo-600 hover:text-indigo-800 underline"
-                        >
-                            Copy OTP
-                        </button>
-                    </div>
-                )}
-
-                {!showOtp && (
-                    <form onSubmit={handleRegister} className="space-y-4">
+                <form onSubmit={handleRegister} className="space-y-4">
                     <div>
                         <label className="block text-sm font-medium text-gray-700">Email</label>
                         <input
@@ -142,33 +112,10 @@ const Register = () => {
                         {loading ? 'Creating Account...' : 'Sign Up'}
                     </button>
                     </form>
-                )}
 
-                {showOtp && (
-                    <div className="space-y-4">
-                        <button
-                            type="button"
-                            onClick={() => navigate('/verify-otp', { state: { email, otp } })}
-                            className="w-full px-4 py-2 text-white bg-indigo-600 rounded-md hover:bg-indigo-700"
-                        >
-                            Go to Verification Page
-                        </button>
-                        <button
-                            type="button"
-                            onClick={() => {
-                                setShowOtp(false);
-                                setOtp('');
-                                setMessage('');
-                            }}
-                            className="w-full px-4 py-2 text-gray-700 bg-gray-100 rounded-md hover:bg-gray-200"
-                        >
-                            Register Another Account
-                        </button>
-                    </div>
-                )}
 
-                {!showOtp && (
-                    <div className="text-center mt-4">
+                
+                <div className="text-center mt-4">
                     <p className="text-sm text-gray-600">
                         Already have an account?{' '}
                         <button
@@ -180,7 +127,6 @@ const Register = () => {
                         </button>
                     </p>
                     </div>
-                )}
             </div>
         </div>
     );

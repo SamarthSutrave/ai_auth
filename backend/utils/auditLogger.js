@@ -18,7 +18,8 @@ async function logAuditEvent(eventData) {
             riskExplanation: eventData.riskExplanation,
             success: eventData.success !== false,
             failureReason: eventData.failureReason,
-            metadata: eventData.metadata || {},
+            // Strip sensitive fields from metadata before saving
+            metadata: sanitizeMetadata(eventData.metadata || {}),
             adminId: eventData.adminId
         });
         
@@ -37,15 +38,26 @@ async function logAuditEvent(eventData) {
                 riskScore: eventData.riskScore,
                 actionTaken: eventData.riskDecision === 'deny' ? 'blocked' : 
                            eventData.riskDecision === 'mfa' ? 'mfa_required' : 'admin_notified',
-                metadata: eventData.metadata || {}
+                metadata: sanitizeMetadata(eventData.metadata || {})
             });
         }
         
         return auditLog;
     } catch (error) {
+        // Fail-safe: do not throw from logger
         console.error('Error logging audit event:', error);
         return null;
     }
+}
+
+function sanitizeMetadata(metadata) {
+    const copy = { ...metadata };
+    // Remove or mask known sensitive keys
+    if (copy.password) delete copy.password;
+    if (copy.rawPassword) delete copy.rawPassword;
+    if (copy.otp) delete copy.otp;
+    if (copy.authorization) delete copy.authorization;
+    return copy;
 }
 
 /**

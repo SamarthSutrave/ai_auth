@@ -8,9 +8,9 @@ const securityEventSchema = new mongoose.Schema({
         index: true
     },
     eventType: {
-        type: String,
-        enum: ['brute_force', 'suspicious_ip', 'unusual_activity', 'account_takeover_attempt',
-               'data_breach_attempt', 'malicious_pattern', 'anomaly_detected'],
+         type: String,
+         enum: ['brute_force', 'suspicious_ip', 'unusual_activity', 'account_takeover_attempt',
+             'data_breach_attempt', 'malicious_pattern', 'anomaly_detected', 'fingerprint_conflict'],
         required: true
     },
     userId: {

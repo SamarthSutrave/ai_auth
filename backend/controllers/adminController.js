@@ -4,21 +4,21 @@ const { logAuditEvent } = require('../utils/auditLogger');
 // @desc    Get all users
 // @route   GET /api/admin/users
 // @access  Private/Admin
-exports.getAllUsers = async (req, res) => {
+exports.getAllUsers = async (req, res, next) => {
     try {
         const users = await User.find({})
             .select('-password -mfaSecret -otp')
             .sort({ createdAt: -1 });
         res.json(users);
     } catch (error) {
-        res.status(500).json({ message: 'Server Error' });
+        next(error);
     }
 };
 
 // @desc    Block/Unblock user
 // @route   PUT /api/admin/users/:id/block
 // @access  Private/Admin
-exports.blockUser = async (req, res) => {
+exports.blockUser = async (req, res, next) => {
     try {
         const user = await User.findById(req.params.id);
         if (!user) {
@@ -34,14 +34,14 @@ exports.blockUser = async (req, res) => {
         await user.save();
         res.json({ message: `User ${user.isBlocked ? 'Blocked' : 'Unblocked'}`, isBlocked: user.isBlocked });
     } catch (error) {
-        res.status(500).json({ message: 'Server Error' });
+        next(error);
     }
 };
 
 // @desc    Update user role
 // @route   PUT /api/admin/users/:id/role
 // @access  Private/SuperAdmin (or Admin)
-exports.updateUserRole = async (req, res) => {
+exports.updateUserRole = async (req, res, next) => {
     try {
         const { role } = req.body;
         if (!['user', 'admin', 'superadmin'].includes(role)) {
@@ -74,6 +74,6 @@ exports.updateUserRole = async (req, res) => {
         
         res.json({ message: 'User role updated', role: user.role });
     } catch (error) {
-        res.status(500).json({ message: 'Server Error' });
+        next(error);
     }
 };
